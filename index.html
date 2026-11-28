@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827"><link rel="manifest" href="manifest.json">
+<title>Binary Signals</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--card:#141f30;--muted:#91a1b8;--green:#26d07c;--red:#ff5964;--blue:#69a7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f7fb;font:16px system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+header{padding:18px 0 12px;display:flex;justify-content:space-between;align-items:center}h1{font-size:22px;margin:0}small,.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid #263449;border-radius:18px;padding:16px;margin:12px 0}
+.row{display:flex;gap:10px}.row>*{flex:1}label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+input,select,button{width:100%;border:1px solid #304159;background:#0e1726;color:white;border-radius:12px;padding:12px;font:inherit}
+button{border:0;font-weight:700;background:var(--blue);color:#081321;margin-top:10px}
+button.secondary{background:#27364c;color:white} .signal{font-size:28px;font-weight:800;text-align:center;padding:20px;border-radius:14px;background:#202d40}
+.signal.call{color:var(--green)}.signal.put{color:var(--red)}.signal.wait{color:#f6c65b}
+.kpi{font-size:23px;font-weight:750}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ul{padding-left:18px;color:var(--muted);line-height:1.55}
+footer{font-size:12px;color:var(--muted);padding:10px 0 22px}
+</style></head>
+<body>
+<header><div><h1>Binary Signals</h1><small>EMA 9 / EMA 21 · Pullback</small></div><span>📊</span></header>
+<div class="card"><label>Modo de funcionamento</label><div class="signal wait" id="signal">DEMO / AGUARDANDO</div><p class="muted" id="detail">Este protótipo não recebe cotações ao vivo. Não use como sinal financeiro.</p></div>
+<div class="card"><div class="grid"><div><label>Banca (R$)</label><input id="bank" type="number" value="1000"></div><div><label>Risco por entrada (%)</label><input id="risk" type="number" value="1" min=".1" max="5" step=".1"></div><div><label>Payout (%)</label><input id="payout" type="number" value="80"></div><div><label>Entrada sugerida</label><div class="kpi" id="stake">R$ 10,00</div></div></div></div>
+<div class="card"><h3>Testar sinal manualmente</h3><div class="row"><div><label>EMA 9</label><input id="fast" type="number" step="any" placeholder="ex. 1.0850"></div><div><label>EMA 21</label><input id="slow" type="number" step="any" placeholder="ex. 1.0840"></div></div><div class="row"><div><label>Preço atual</label><input id="price" type="number" step="any"></div><div><label>Rejeição</label><select id="reject"><option value="none">Nenhuma</option><option value="bull">Alta (CALL)</option><option value="bear">Baixa (PUT)</option></select></div></div><button id="analyze">Analisar configuração</button><button class="secondary" id="reset">Limpar</button></div>
+<div class="card"><h3>Regras do indicador</h3><ul><li>CALL: EMA 9 acima da EMA 21, preço acima da EMA 9 e rejeição de alta.</li><li>PUT: EMA 9 abaixo da EMA 21, preço abaixo da EMA 9 e rejeição de baixa.</li><li>Sem confirmação: aguardar. Indicador educacional, não recomendação.</li></ul></div>
+<footer>Protótipo local. Para sinais automáticos confiáveis, será necessário integrar uma fonte de cotações e testar a estratégia historicamente. Nenhuma rentabilidade é garantida.</footer>
+<script>
+const $=id=>document.getElementById(id);
+function money(n){return n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+function stake(){let b=Math.max(0,Number($('bank').value)||0),r=Math.max(0,Number($('risk').value)||0);$('stake').textContent=money(b*r/100);}
+['bank','risk'].forEach(id=>$(id).addEventListener('input',stake));stake();
+$('analyze').onclick=()=>{
+ let f=Number($('fast').value),s=Number($('slow').value),p=Number($('price').value),r=$('reject').value;
+ let type='wait',msg='Condições não confirmadas. Aguarde.';
+ if([f,s,p].every(Number.isFinite)&&r==='bull'&&f>s&&p>f){type='call';msg='Tendência de alta + preço acima da EMA 9 + rejeição de alta.'}
+ if([f,s,p].every(Number.isFinite)&&r==='bear'&&f<s&&p<f){type='put';msg='Tendência de baixa + preço abaixo da EMA 9 + rejeição de baixa.'}
+ $('signal').className='signal '+type;$('signal').textContent=type==='call'?'CALL (SIMULADO)':type==='put'?'PUT (SIMULADO)':'AGUARDAR';$('detail').textContent=msg+' Não é uma ordem nem sinal ao vivo.';
+};
+$('reset').onclick=()=>{['fast','slow','price'].forEach(id=>$(id).value='');$('reject').value='none';$('signal').className='signal wait';$('signal').textContent='DEMO / AGUARDANDO';$('detail').textContent='Preencha os dados para testar a lógica.'};
+if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>
